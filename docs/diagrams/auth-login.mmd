@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Client
+    participant API as AuthAPI
+    participant Auth as AuthService
+    participant DB as PostgreSQL
+    participant Redis as Redis
+    participant Outbox as OutboxRelay
+
+    Client->>API: POST /auth/login
+    API->>Redis: Rate limit check
+    API->>Auth: Authenticate email/password
+    Auth->>DB: Load user + verify Argon2id
+    alt Invalid credentials
+        Auth->>DB: Increment failed attempts
+        API-->>Client: 401 problem+json
+    end
+    Auth->>DB: Create user_sessions row
+    Auth->>DB: Insert refresh_tokens token_hash family_id
+    Auth-->>API: Access JWT + refresh opaque token
+    API-->>Client: 200 + access_token Set-Cookie refresh optional
+    Note over Outbox: Audit login via outbox async

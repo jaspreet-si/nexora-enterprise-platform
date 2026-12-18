@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant Client
+    participant MW as Middleware
+    participant API as FastAPI_Router
+    participant Auth as AuthDependency
+    participant Tenant as TenantMiddleware
+    participant Authz as AuthorizationService
+    participant UC as UseCase
+    participant UoW as UnitOfWork
+    participant DB as PostgreSQL
+
+    Client->>MW: HTTP request
+    MW->>MW: Assign X-Request-ID / correlation
+    MW->>API: Forward
+    API->>Auth: Validate JWT access token
+    Auth->>DB: Optional session validity check
+    Auth-->>API: CurrentUser + session_id
+                   alt Tenant-scoped route
+        API->>Tenant: Resolve X-Organization-Id
+        Tenant->>DB: Verify membership active
+        Tenant-->>API: TenantContext
+        API->>Authz: Require permission
+        Authz->>DB: Load effective permissions
+        Authz-->>API: Allowed or 403
+    end
+    API->>UC: Execute command/query
+    UC->>UoW: Begin transaction
+    UoW->>DB: Business writes + outbox insert
+    UoW-->>UC: Commit
+    UC-->>API: Response DTO
+    API-->>Client: JSON 2xx/4xx problem+json

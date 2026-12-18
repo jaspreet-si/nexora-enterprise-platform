@@ -1,0 +1,87 @@
+erDiagram
+    users ||--o{ organization_memberships : has
+    organizations ||--o{ organization_memberships : has
+    users ||--o{ user_sessions : has
+    user_sessions ||--o{ refresh_tokens : has
+    users ||--o{ user_credentials_oauth : links
+    organizations ||--o{ organization_invitations : sends
+    organizations ||--o| organization_subscriptions : has
+    subscription_plans ||--o{ organization_subscriptions : plan
+    organizations ||--o{ teams : owns
+    teams ||--o{ team_memberships : has
+    users ||--o{ team_memberships : member
+    organizations ||--o{ projects : owns
+    workflows ||--o{ projects : defines
+    projects ||--o{ project_team_links : links
+    teams ||--o{ project_team_links : linked
+    projects ||--o{ tasks : contains
+    workflow_states ||--o{ tasks : current_state
+    users ||--o{ tasks : assignee
+    tasks ||--o{ task_label_assignments : tagged
+    task_labels ||--o{ task_label_assignments : tag
+    comment_threads ||--o{ comments : contains
+    tasks ||--o| comment_threads : thread
+    projects ||--o| comment_threads : thread
+    attachments }o--|| users : uploaded_by
+    organizations ||--o{ roles : defines
+    roles ||--o{ role_permissions : grants
+    permissions ||--o{ role_permissions : included
+    organization_memberships ||--o{ membership_roles : assigned
+    roles ||--o{ membership_roles : role
+    users ||--o{ notifications : receives
+    organizations ||--o{ audit_logs : scoped
+    organizations ||--o{ outbox_messages : scoped
+
+    users {
+        uuid id PK
+        string email UK
+        string password_hash
+        bool email_verified
+        bool mfa_enabled
+        timestamptz created_at
+    }
+    organizations {
+        uuid id PK
+        string slug UK
+        string name
+        jsonb settings
+        string stripe_customer_id
+    }
+    organization_memberships {
+        uuid id PK
+        uuid user_id FK
+        uuid organization_id FK
+        string status
+    }
+    user_sessions {
+        uuid id PK
+        uuid user_id FK
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    refresh_tokens {
+        uuid id PK
+        uuid session_id FK
+        string token_hash UK
+        uuid family_id
+        bool revoked
+    }
+    projects {
+        uuid id PK
+        uuid organization_id FK
+        uuid workflow_id FK
+        string visibility
+    }
+    tasks {
+        uuid id PK
+        uuid project_id FK
+        uuid state_id FK
+        uuid assignee_id FK
+    }
+    outbox_messages {
+        uuid id PK
+        uuid organization_id FK
+        string event_type
+        jsonb payload
+        timestamptz published_at
+    }
