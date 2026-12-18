@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph client [Client]
+        H[X-Organization-Id header]
+    end
+    subgraph api [API Layer]
+        TM[TenantMiddleware]
+        RZ[AuthorizationService]
+    end
+    subgraph app [Application]
+        UC[Use cases]
+        REPO[Repositories]
+    end
+    subgraph data [Data Layer]
+        PG[(PostgreSQL)]
+        CACHE[(Redis namespaced keys)]
+    end
+    H --> TM
+    TM -->|membership check| PG
+    TM --> UC
+    UC --> RZ
+    UC --> REPO
+    REPO -->|WHERE organization_id = tenant| PG
+    REPO -->|org prefix keys| CACHE
+    note1[Never trust header without membership]
+    TM -.- note1

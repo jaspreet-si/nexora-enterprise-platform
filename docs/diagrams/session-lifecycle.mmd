@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Active: Login or OAuth success
+    Active --> Active: Refresh access token
+    Active --> Revoked: Logout current device
+    Active --> Revoked: Admin or user logout all
+    Active --> Revoked: Refresh token reuse detected
+    Active --> Expired: expires_at passed
+    Revoked --> [*]
+    Expired --> [*]
+    note right of Active
+        user_sessions row tracks
+        last_activity device metadata
+        refresh_tokens hashed per rotation
+    end note

@@ -1,0 +1,23 @@
+flowchart LR
+    subgraph api [API Process]
+        UC[Use case]
+        UoW[Unit of Work]
+        OB[(outbox_messages)]
+    end
+    subgraph relay [Celery Beat]
+        POLL[Outbox poller task]
+    end
+    subgraph workers [Celery Workers]
+        EMAIL[send_email]
+        NOTIFY[notification_dispatch]
+        STRIPE[billing_reconcile]
+        CLEAN[cleanup_jobs]
+    end
+    UC --> UoW
+    UoW --> OB
+    POLL --> OB
+    POLL -->|publish after commit| EMAIL
+    POLL --> NOTIFY
+    POLL --> STRIPE
+    EMAIL --> PG[(PostgreSQL)]
+    NOTIFY --> PG
